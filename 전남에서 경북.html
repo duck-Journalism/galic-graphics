@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>마늘 재배 면적·생산량 변화 (2000~2026) — 단비뉴스</title>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 14px;
+      background: #FFFFFF;
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      color: #111111;
+      display: flex;
+      justify-content: center;
+    }
+
+    .ed-graphic {
+      width: 100%;
+      max-width: 820px;
+      border-top: 2px solid #111111;
+      border-bottom: 1px solid #D4D4D4;
+      padding: 14px 0 10px;
+      background: #FFFFFF;
+    }
+
+    .ed-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #E5E5E5;
+    }
+
+    .ed-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+      color: #111111;
+    }
+
+    .ed-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: #666666;
+    }
+
+    .ed-nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ed-nav-group {
+      display: inline-flex;
+      gap: 10px;
+    }
+
+    .ed-nav-sep {
+      width: 1px;
+      height: 12px;
+      background: #D4D4D4;
+    }
+
+    .ed-link-tab {
+      border: none;
+      background: none;
+      padding: 0 0 3px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #777777;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ed-link-tab:hover { color: #111111; }
+    .ed-link-tab.active {
+      color: #111111;
+      font-weight: 700;
+      border-bottom-color: #111111;
+    }
+
+    .ed-scrubber {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0 8px;
+      border-bottom: 1px solid #EFEFEF;
+    }
+
+    .ed-play {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid #111111;
+      background: #FFFFFF;
+      color: #111111;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding-left: 2px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .ed-play:hover,
+    .ed-play.playing {
+      background: #111111;
+      color: #FFFFFF;
+    }
+    .ed-play.playing { padding-left: 0; }
+
+    .ed-year {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      min-width: 54px;
+      color: #111111;
+    }
+
+    .ed-range-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ed-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: #CCCCCC;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .ed-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #111111;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px #111111;
+      cursor: pointer;
+    }
+
+    .ed-range::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #111111;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px #111111;
+      cursor: pointer;
+    }
+
+    .ed-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #888888;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 2-Column Main Split: Left Map + Right Share & Table */
+    .ed-body-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 22px;
+      align-items: center;
+      padding: 6px 0 4px;
+    }
+
+    .ed-left {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #svg-main {
+      width: 100%;
+      height: 510px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ed-prov {
+      stroke: #FFFFFF;
+      stroke-width: 0.85px;
+      cursor: pointer;
+      transition: fill 0.28s ease;
+    }
+
+    .ed-prov:hover {
+      stroke: #111111;
+      stroke-width: 1.4px;
+    }
+
+    .ed-label {
+      pointer-events: none;
+      font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      text-anchor: middle;
+    }
+
+    .ed-right {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      border-left: 1px solid #EFEFEF;
+      padding-left: 26px;
+    }
+
+    .ed-total-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #E5E5E5;
+      font-size: 15.5px;
+      color: #555555;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ed-total-box strong {
+      font-size: 20px;
+      color: #111111;
+      font-weight: 700;
+    }
+
+    .ed-share-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      font-size: 15px;
+      color: #555555;
+    }
+
+    .ed-share-top strong {
+      color: #111111;
+      font-weight: 700;
+    }
+
+    .ed-bar {
+      width: 100%;
+      height: 28px;
+      display: flex;
+      background: #EFEFEF;
+      overflow: hidden;
+    }
+
+    .ed-bar-seg {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .ed-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ed-table th {
+      text-align: right;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: #777777;
+      padding: 10px 4px;
+      border-bottom: 1px solid #CCCCCC;
+    }
+
+    .ed-table th:first-child,
+    .ed-table td:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+
+    .ed-table td {
+      text-align: right;
+      padding: 18px 4px;
+      border-bottom: 1px solid #EFEFEF;
+      color: #222222;
+    }
+
+    .ed-table tr:last-child td { border-bottom: none; }
+
+    .ed-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .ed-up { color: #B42318; font-weight: 600; }
+    .ed-down { color: #1D4ED8; font-weight: 600; }
+
+    /* Vertical Legend tucked into the left corner of the map */
+    .ed-legend {
+      position: absolute;
+      left: 6px;
+      top: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 4px 6px 4px 0;
+      font-size: 11.5px;
+      color: #555555;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .ed-legend-title {
+      font-weight: 700;
+      color: #111111;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      line-height: 1.25;
+    }
+
+    .ed-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ed-swatch {
+      width: 12px;
+      height: 9px;
+      border: 0.5px solid rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+
+    .ed-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #FFFFFF;
+      color: #111111;
+      border: 1px solid #111111;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      z-index: 50;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ed-foot {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #E5E5E5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: #777777;
+    }
+    .ed-credit {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .ed-logo {
+      height: 13px;
+      width: auto;
+      display: block;
+    }
+
+    @media (max-width: 680px) {
+      .ed-body-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .ed-right {
+        border-left: none;
+        border-top: 1px solid #EFEFEF;
+        padding-left: 0;
+        padding-top: 12px;
+      }
+      #svg-main { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <figure class="ed-graphic" aria-label="마늘 재배 면적·생산량 변화 지도">
+    <header class="ed-head">
+      <div>
+        <h1 class="ed-title">마늘 재배 면적·생산량 변화 (2000~2026)</h1>
+        <p class="ed-sub">슬라이더를 움직이거나 재생을 눌러 시도별 변화와 점유율을 확인하세요</p>
+      </div>
+      <nav class="ed-nav" aria-label="지표 전환">
+        <div class="ed-nav-group">
+          <button id="kind-area" type="button" class="ed-link-tab active">재배면적(ha)</button>
+          <button id="kind-prod" type="button" class="ed-link-tab">생산량(톤)</button>
+        </div>
+        <span class="ed-nav-sep" aria-hidden="true"></span>
+        <div class="ed-nav-group">
+          <button id="unit-val" type="button" class="ed-link-tab active">실수치</button>
+          <button id="unit-pct" type="button" class="ed-link-tab">비중(%)</button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="ed-scrubber">
+      <button id="btn-play" type="button" class="ed-play" aria-label="재생/정지" title="자동 재생">▶</button>
+      <span id="year-label" class="ed-year">2000</span>
+      <div class="ed-range-wrap">
+        <input id="year-slider" class="ed-range" type="range" min="2000" max="2026" step="1" value="2000" aria-label="연도 선택" />
+        <div class="ed-ticks">
+          <span>2000</span><span>2005</span><span>2010</span><span>2015</span><span>2020</span><span>2026</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ed-body-grid">
+      <!-- Left: Korea Map -->
+      <div class="ed-left">
+        <div id="svg-main">지도를 불러오는 중…</div>
+        <aside id="ed-legend" class="ed-legend" aria-label="범례"></aside>
+      </div>
+
+      <!-- Right: Share Bar + 4-Province Table + Compact Legend -->
+      <div class="ed-right">
+        <div class="ed-total-box">
+          <span id="tag-main"><strong>2000년</strong> 전국 44,941ha · 474,388톤</span>
+          <span>지도 단위: <span id="unit-note">ha</span></span>
+        </div>
+
+        <div>
+          <div class="ed-share-top">
+            <span id="ed-share-title"><strong>주요 4개 도 재배면적 점유율</strong> · 2000년</span>
+            <span>기타 포함 100%</span>
+          </div>
+          <div id="ed-bar" class="ed-bar" aria-label="전국 점유율 막대"></div>
+
+          <table class="ed-table" aria-label="주요 4개 도 수치">
+            <thead>
+              <tr>
+                <th>지역</th>
+                <th>면적(ha)</th>
+                <th>비중</th>
+                <th>생산량(톤)</th>
+              </tr>
+            </thead>
+            <tbody id="ed-tbody"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <figcaption class="ed-foot">
+      <span>자료: 국가데이터처 「농작물생산조사」 채소생산량(조미채소, 2000~2026년)</span>
+      <span class="ed-credit"><span>그래픽 최은덕</span><img class="ed-logo" src="data:image/png;base64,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" alt="단비뉴스" /></span>
+    </figcaption>
+  </figure>
+
+  <div id="ed-tooltip" class="ed-tooltip"></div>
+
+  <script>
+    const KOSIS = {"area": {"totals": {"2000": 44941, "2001": 37118, "2002": 33153, "2003": 33140, "2004": 30237, "2005": 31766, "2006": 28594, "2007": 26986, "2008": 28416, "2009": 26323, "2010": 22414, "2011": 24035, "2012": 28278, "2013": 29352, "2014": 25062, "2015": 20638, "2016": 20759, "2017": 24864, "2018": 28351, "2019": 27689, "2020": 25372, "2021": 21999, "2022": 22362, "2023": 24700, "2024": 23290, "2025": 22947, "2026": 24232}, "byYear": {"2000": {"서울특별시": 7, "광주광역시": 54, "전라남도": 20787, "부산광역시": 32, "대구광역시": 359, "인천광역시": 199, "대전광역시": 42, "울산광역시": 42, "세종특별자치시": 0, "경기도": 1072, "강원도": 661, "충청북도": 1029, "충청남도": 3919, "전라북도": 974, "경상북도": 5287, "경상남도": 6736, "제주특별자치도": 3741}, "2001": {"서울특별시": 1, "광주광역시": 48, "전라남도": 15869, "부산광역시": 25, "대구광역시": 329, "인천광역시": 162, "대전광역시": 21, "울산광역시": 36, "세종특별자치시": 0, "경기도": 909, "강원도": 564, "충청북도": 863, "충청남도": 3315, "전라북도": 739, "경상북도": 4578, "경상남도": 6095, "제주특별자치도": 3564}, "2002": {"서울특별시": 1, "광주광역시": 47, "전라남도": 13963, "부산광역시": 16, "대구광역시": 320, "인천광역시": 134, "대전광역시": 12, "울산광역시": 36, "세종특별자치시": 0, "경기도": 748, "강원도": 445, "충청북도": 681, "충청남도": 2764, "전라북도": 621, "경상북도": 3951, "경상남도": 5801, "제주특별자치도": 3613}, "2003": {"서울특별시": 3, "광주광역시": 40, "전라남도": 14055, "부산광역시": 13, "대구광역시": 290, "인천광역시": 108, "대전광역시": 13, "울산광역시": 38, "세종특별자치시": 0, "경기도": 663, "강원도": 357, "충청북도": 602, "충청남도": 2580, "전라북도": 589, "경상북도": 3937, "경상남도": 5649, "제주특별자치도": 4203}, "2004": {"서울특별시": 3, "광주광역시": 45, "전라남도": 12276, "부산광역시": 17, "대구광역시": 271, "인천광역시": 111, "대전광역시": 14, "울산광역시": 29, "세종특별자치시": 0, "경기도": 708, "강원도": 345, "충청북도": 605, "충청남도": 2631, "전라북도": 614, "경상북도": 3512, "경상남도": 5036, "제주특별자치도": 4020}, "2005": {"서울특별시": 6, "광주광역시": 41, "전라남도": 12588, "부산광역시": 17, "대구광역시": 254, "인천광역시": 118, "대전광역시": 11, "울산광역시": 33, "세종특별자치시": 0, "경기도": 735, "강원도": 368, "충청북도": 662, "충청남도": 2759, "전라북도": 685, "경상북도": 3868, "경상남도": 5268, "제주특별자치도": 4353}, "2006": {"서울특별시": 3, "광주광역시": 42, "전라남도": 11211, "부산광역시": 41, "대구광역시": 186, "인천광역시": 93, "대전광역시": 6, "울산광역시": 44, "세종특별자치시": 0, "경기도": 558, "강원도": 304, "충청북도": 631, "충청남도": 2181, "전라북도": 592, "경상북도": 3783, "경상남도": 5105, "제주특별자치도": 3814}, "2007": {"서울특별시": 1, "광주광역시": 35, "전라남도": 10373, "부산광역시": 26, "대구광역시": 180, "인천광역시": 94, "대전광역시": 11, "울산광역시": 40, "세종특별자치시": 0, "경기도": 588, "강원도": 312, "충청북도": 583, "충청남도": 2422, "전라북도": 628, "경상북도": 3408, "경상남도": 4843, "제주특별자치도": 3442}, "2008": {"서울특별시": 2, "광주광역시": 41, "전라남도": 10486, "부산광역시": 31, "대구광역시": 248, "인천광역시": 85, "대전광역시": 16, "울산광역시": 46, "세종특별자치시": 0, "경기도": 558, "강원도": 396, "충청북도": 650, "충청남도": 2583, "전라북도": 705, "경상북도": 3441, "경상남도": 5403, "제주특별자치도": 3725}, "2009": {"서울특별시": 0, "광주광역시": 28, "전라남도": 9168, "부산광역시": 32, "대구광역시": 242, "인천광역시": 58, "대전광역시": 12, "울산광역시": 45, "세종특별자치시": 0, "경기도": 553, "강원도": 389, "충청북도": 668, "충청남도": 2339, "전라북도": 672, "경상북도": 3492, "경상남도": 5177, "제주특별자치도": 3448}, "2010": {"서울특별시": 1, "광주광역시": 33, "전라남도": 7484, "부산광역시": 24, "대구광역시": 229, "인천광역시": 58, "대전광역시": 7, "울산광역시": 42, "세종특별자치시": 0, "경기도": 549, "강원도": 364, "충청북도": 623, "충청남도": 2072, "전라북도": 581, "경상북도": 3019, "경상남도": 4354, "제주특별자치도": 2974}, "2011": {"서울특별시": 2, "광주광역시": 25, "전라남도": 7546, "부산광역시": 29, "대구광역시": 212, "인천광역시": 77, "대전광역시": 15, "울산광역시": 66, "세종특별자치시": 0, "경기도": 666, "강원도": 440, "충청북도": 674, "충청남도": 2363, "전라북도": 673, "경상북도": 3518, "경상남도": 4923, "제주특별자치도": 2806}, "2012": {"서울특별시": 3, "광주광역시": 41, "전라남도": 9115, "부산광역시": 39, "대구광역시": 263, "인천광역시": 83, "대전광역시": 21, "울산광역시": 67, "세종특별자치시": 0, "경기도": 744, "강원도": 449, "충청북도": 792, "충청남도": 2806, "전라북도": 733, "경상북도": 4381, "경상남도": 5725, "제주특별자치도": 3016}, "2013": {"서울특별시": 3, "광주광역시": 37, "전라남도": 8895, "부산광역시": 49, "대구광역시": 242, "인천광역시": 97, "대전광역시": 20, "울산광역시": 43, "세종특별자치시": 0, "경기도": 767, "강원도": 395, "충청북도": 738, "충청남도": 2910, "전라북도": 725, "경상북도": 4495, "경상남도": 6542, "제주특별자치도": 3394}, "2014": {"서울특별시": 4, "광주광역시": 47, "전라남도": 7374, "부산광역시": 25, "대구광역시": 180, "인천광역시": 87, "대전광역시": 29, "울산광역시": 62, "세종특별자치시": 0, "경기도": 704, "강원도": 377, "충청북도": 611, "충청남도": 2505, "전라북도": 676, "경상북도": 3863, "경상남도": 5538, "제주특별자치도": 2980}, "2015": {"서울특별시": 3, "광주광역시": 33, "전라남도": 5425, "부산광역시": 21, "대구광역시": 143, "인천광역시": 105, "대전광역시": 23, "울산광역시": 50, "세종특별자치시": 0, "경기도": 656, "강원도": 307, "충청북도": 539, "충청남도": 2149, "전라북도": 601, "경상북도": 3402, "경상남도": 5057, "제주특별자치도": 2124}, "2016": {"서울특별시": 1, "광주광역시": 36, "전라남도": 5099, "부산광역시": 22, "대구광역시": 405, "인천광역시": 75, "대전광역시": 22, "울산광역시": 45, "세종특별자치시": 23, "경기도": 653, "강원도": 180, "충청북도": 571, "충청남도": 2139, "전라북도": 862, "경상북도": 3850, "경상남도": 4651, "제주특별자치도": 2125}, "2017": {"서울특별시": 1, "광주광역시": 44, "전라남도": 6346, "부산광역시": 23, "대구광역시": 468, "인천광역시": 66, "대전광역시": 28, "울산광역시": 69, "세종특별자치시": 33, "경기도": 845, "강원도": 263, "충청북도": 659, "충청남도": 2643, "전라북도": 1025, "경상북도": 4734, "경상남도": 5387, "제주특별자치도": 2230}, "2018": {"서울특별시": 0, "광주광역시": 36, "전라남도": 6030, "부산광역시": 26, "대구광역시": 487, "인천광역시": 61, "대전광역시": 29, "울산광역시": 97, "세종특별자치시": 36, "경기도": 877, "강원도": 265, "충청북도": 708, "충청남도": 3538, "전라북도": 1316, "경상북도": 6086, "경상남도": 6614, "제주특별자치도": 2146}, "2019": {"서울특별시": 1, "광주광역시": 44, "전라남도": 5803, "부산광역시": 27, "대구광역시": 504, "인천광역시": 66, "대전광역시": 31, "울산광역시": 96, "세종특별자치시": 37, "경기도": 881, "강원도": 239, "충청북도": 797, "충청남도": 3418, "전라북도": 1032, "경상북도": 5998, "경상남도": 6598, "제주특별자치도": 2116}, "2020": {"서울특별시": 1, "광주광역시": 35, "전라남도": 5326, "부산광역시": 31, "대구광역시": 418, "인천광역시": 91, "대전광역시": 21, "울산광역시": 81, "세종특별자치시": 47, "경기도": 1020, "강원도": 236, "충청북도": 780, "충청남도": 2806, "전라북도": 976, "경상북도": 5117, "경상남도": 6266, "제주특별자치도": 2122}, "2021": {"서울특별시": 4, "광주광역시": 34, "전라남도": 3917, "부산광역시": 36, "대구광역시": 359, "인천광역시": 56, "대전광역시": 31, "울산광역시": 59, "세종특별자치시": 29, "경기도": 742, "강원도": 314, "충청북도": 691, "충청남도": 3437, "전라북도": 759, "경상북도": 4461, "경상남도": 5732, "제주특별자치도": 1337}, "2022": {"서울특별시": 2, "광주광역시": 33, "전라남도": 3887, "부산광역시": 27, "대구광역시": 414, "인천광역시": 56, "대전광역시": 38, "울산광역시": 61, "세종특별자치시": 39, "경기도": 678, "강원도": 317, "충청북도": 582, "충청남도": 3249, "전라북도": 804, "경상북도": 4536, "경상남도": 6402, "제주특별자치도": 1238}, "2023": {"서울특별시": 2, "광주광역시": 31, "전라남도": 4061, "부산광역시": 29, "대구광역시": 461, "인천광역시": 43, "대전광역시": 36, "울산광역시": 72, "세종특별자치시": 60, "경기도": 656, "강원도": 313, "충청북도": 669, "충청남도": 3573, "전라북도": 715, "경상북도": 5208, "경상남도": 7519, "제주특별자치도": 1251}, "2024": {"서울특별시": 2, "광주광역시": 40, "전라남도": 3443, "부산광역시": 30, "대구광역시": 847, "인천광역시": 48, "대전광역시": 37, "울산광역시": 86, "세종특별자치시": 64, "경기도": 701, "강원도": 271, "충청북도": 765, "충청남도": 3518, "전라북도": 701, "경상북도": 4568, "경상남도": 7033, "제주특별자치도": 1135}, "2025": {"서울특별시": 2, "광주광역시": 29, "전라남도": 2894, "부산광역시": 33, "대구광역시": 944, "인천광역시": 45, "대전광역시": 39, "울산광역시": 75, "세종특별자치시": 26, "경기도": 754, "강원도": 262, "충청북도": 736, "충청남도": 3604, "전라북도": 680, "경상북도": 4639, "경상남도": 7325, "제주특별자치도": 860}, "2026": {"서울특별시": 4, "광주광역시": 24, "전라남도": 3021, "부산광역시": 27, "대구광역시": 874, "인천광역시": 54, "대전광역시": 42, "울산광역시": 49, "세종특별자치시": 49, "경기도": 693, "강원도": 236, "충청북도": 615, "충청남도": 3768, "전라북도": 754, "경상북도": 5273, "경상남도": 7921, "제주특별자치도": 828}}}, "prod": {"totals": {"2000": 474388, "2001": 406385, "2002": 394482, "2003": 378846, "2004": 357824, "2005": 374980, "2006": 331379, "2007": 347546, "2008": 375463, "2009": 357278, "2010": 271560, "2011": 295002, "2012": 339113, "2013": 412250, "2014": 353761, "2015": 266272, "2016": 275549, "2017": 303578, "2018": 331741, "2019": 387671, "2020": 363432, "2021": 308532, "2022": 272759, "2023": 318220, "2024": 284936, "2025": 310007, "2026": 313685}, "byYear": {"2000": {"서울특별시": 42, "광주광역시": 517, "전라남도": 227826, "부산광역시": 217, "대구광역시": 3744, "인천광역시": 1439, "대전광역시": 234, "울산광역시": 374, "세종특별자치시": 0, "경기도": 6389, "강원도": 4501, "충청북도": 6802, "충청남도": 38641, "전라북도": 8844, "경상북도": 50967, "경상남도": 73422, "제주특별자치도": 50429}, "2001": {"서울특별시": 7, "광주광역시": 474, "전라남도": 179310, "부산광역시": 202, "대구광역시": 3747, "인천광역시": 946, "대전광역시": 120, "울산광역시": 289, "세종특별자치시": 0, "경기도": 6027, "강원도": 4078, "충청북도": 4910, "충청남도": 30615, "전라북도": 7639, "경상북도": 46949, "경상남도": 70713, "제주특별자치도": 50359}, "2002": {"서울특별시": 7, "광주광역시": 491, "전라남도": 170488, "부산광역시": 141, "대구광역시": 4196, "인천광역시": 1089, "대전광역시": 71, "울산광역시": 291, "세종특별자치시": 0, "경기도": 4914, "강원도": 3769, "충청북도": 4392, "충청남도": 29525, "전라북도": 6531, "경상북도": 44185, "경상남도": 71678, "제주특별자치도": 52714}, "2003": {"서울특별시": 21, "광주광역시": 436, "전라남도": 161773, "부산광역시": 110, "대구광역시": 3656, "인천광역시": 885, "대전광역시": 72, "울산광역시": 301, "세종특별자치시": 0, "경기도": 4601, "강원도": 2349, "충청북도": 3949, "충청남도": 26797, "전라북도": 6083, "경상북도": 44335, "경상남도": 63753, "제주특별자치도": 59725}, "2004": {"서울특별시": 20, "광주광역시": 501, "전라남도": 144611, "부산광역시": 128, "대구광역시": 3612, "인천광역시": 1080, "대전광역시": 78, "울산광역시": 227, "세종특별자치시": 0, "경기도": 4652, "강원도": 2322, "충청북도": 3860, "충청남도": 28661, "전라북도": 6330, "경상북도": 40459, "경상남도": 62591, "제주특별자치도": 58692}, "2005": {"서울특별시": 39, "광주광역시": 306, "전라남도": 146607, "부산광역시": 139, "대구광역시": 3757, "인천광역시": 703, "대전광역시": 77, "울산광역시": 260, "세종특별자치시": 0, "경기도": 4807, "강원도": 2628, "충청북도": 4402, "충청남도": 30214, "전라북도": 6743, "경상북도": 50892, "경상남도": 64423, "제주특별자치도": 58983}, "2006": {"서울특별시": 23, "광주광역시": 389, "전라남도": 125079, "부산광역시": 462, "대구광역시": 2028, "인천광역시": 724, "대전광역시": 50, "울산광역시": 446, "세종특별자치시": 0, "경기도": 4282, "강원도": 2355, "충청북도": 4421, "충청남도": 20525, "전라북도": 5673, "경상북도": 45572, "경상남도": 65644, "제주특별자치도": 53707}, "2007": {"서울특별시": 8, "광주광역시": 336, "전라남도": 129070, "부산광역시": 312, "대구광역시": 2502, "인천광역시": 656, "대전광역시": 69, "울산광역시": 368, "세종특별자치시": 0, "경기도": 4585, "강원도": 2596, "충청북도": 4390, "충청남도": 24192, "전라북도": 6910, "경상북도": 46171, "경상남도": 70042, "제주특별자치도": 55339}, "2008": {"서울특별시": 17, "광주광역시": 558, "전라남도": 131204, "부산광역시": 418, "대구광역시": 3907, "인천광역시": 687, "대전광역시": 121, "울산광역시": 438, "세종특별자치시": 0, "경기도": 4827, "강원도": 3162, "충청북도": 4482, "충청남도": 29771, "전라북도": 8138, "경상북도": 48775, "경상남도": 76193, "제주특별자치도": 62764}, "2009": {"서울특별시": 0, "광주광역시": 381, "전라남도": 121022, "부산광역시": 385, "대구광역시": 3217, "인천광역시": 456, "대전광역시": 95, "울산광역시": 399, "세종특별자치시": 0, "경기도": 4917, "강원도": 3362, "충청북도": 4746, "충청남도": 29727, "전라북도": 7153, "경상북도": 47075, "경상남도": 79028, "제주특별자치도": 55316}, "2010": {"서울특별시": 7, "광주광역시": 259, "전라남도": 82909, "부산광역시": 203, "대구광역시": 3174, "인천광역시": 655, "대전광역시": 55, "울산광역시": 421, "세종특별자치시": 0, "경기도": 3924, "강원도": 2944, "충청북도": 5079, "충청남도": 23034, "전라북도": 6377, "경상북도": 38886, "경상남도": 64393, "제주특별자치도": 39239}, "2011": {"서울특별시": 15, "광주광역시": 211, "전라남도": 84197, "부산광역시": 419, "대구광역시": 2925, "인천광역시": 415, "대전광역시": 109, "울산광역시": 733, "세종특별자치시": 0, "경기도": 4930, "강원도": 3810, "충청북도": 3962, "충청남도": 24748, "전라북도": 5990, "경상북도": 44110, "경상남도": 73812, "제주특별자치도": 44614}, "2012": {"서울특별시": 21, "광주광역시": 390, "전라남도": 97383, "부산광역시": 477, "대구광역시": 3839, "인천광역시": 592, "대전광역시": 164, "울산광역시": 699, "세종특별자치시": 0, "경기도": 5126, "강원도": 2933, "충청북도": 5207, "충청남도": 30919, "전라북도": 6745, "경상북도": 60079, "경상남도": 83981, "제주특별자치도": 40557}, "2013": {"서울특별시": 29, "광주광역시": 432, "전라남도": 109263, "부산광역시": 692, "대구광역시": 3283, "인천광역시": 842, "대전광역시": 191, "울산광역시": 447, "세종특별자치시": 0, "경기도": 7405, "강원도": 3539, "충청북도": 5641, "충청남도": 40330, "전라북도": 7183, "경상북도": 68244, "경상남도": 109090, "제주특별자치도": 55639}, "2014": {"서울특별시": 36, "광주광역시": 528, "전라남도": 96403, "부산광역시": 440, "대구광역시": 2749, "인천광역시": 790, "대전광역시": 282, "울산광역시": 553, "세종특별자치시": 0, "경기도": 6330, "강원도": 2551, "충청북도": 4349, "충청남도": 34971, "전라북도": 8640, "경상북도": 59802, "경상남도": 90254, "제주특별자치도": 45082}, "2015": {"서울특별시": 27, "광주광역시": 359, "전라남도": 66059, "부산광역시": 219, "대구광역시": 1803, "인천광역시": 783, "대전광역시": 211, "울산광역시": 652, "세종특별자치시": 0, "경기도": 6054, "강원도": 2385, "충청북도": 4280, "충청남도": 27443, "전라북도": 6858, "경상북도": 46001, "경상남도": 72010, "제주특별자치도": 31129}, "2016": {"서울특별시": 9, "광주광역시": 419, "전라남도": 59291, "부산광역시": 331, "대구광역시": 6361, "인천광역시": 811, "대전광역시": 222, "울산광역시": 402, "세종특별자치시": 258, "경기도": 6165, "강원도": 1452, "충청북도": 4888, "충청남도": 31350, "전라북도": 10450, "경상북도": 54851, "경상남도": 69874, "제주특별자치도": 28413}, "2017": {"서울특별시": 7, "광주광역시": 473, "전라남도": 70104, "부산광역시": 224, "대구광역시": 7431, "인천광역시": 694, "대전광역시": 238, "울산광역시": 823, "세종특별자치시": 320, "경기도": 5918, "강원도": 2100, "충청북도": 5496, "충청남도": 32449, "전라북도": 11861, "경상북도": 60563, "경상남도": 72649, "제주특별자치도": 32230}, "2018": {"서울특별시": 3, "광주광역시": 389, "전라남도": 60089, "부산광역시": 235, "대구광역시": 7930, "인천광역시": 588, "대전광역시": 175, "울산광역시": 958, "세종특별자치시": 265, "경기도": 7493, "강원도": 1999, "충청북도": 5775, "충청남도": 42464, "전라북도": 11610, "경상북도": 84952, "경상남도": 79363, "제주특별자치도": 27453}, "2019": {"서울특별시": 6, "광주광역시": 597, "전라남도": 73674, "부산광역시": 314, "대구광역시": 8290, "인천광역시": 569, "대전광역시": 219, "울산광역시": 1219, "세종특별자치시": 364, "경기도": 8047, "강원도": 1865, "충청북도": 7447, "충청남도": 45538, "전라북도": 12406, "경상북도": 100699, "경상남도": 97925, "제주특별자치도": 28491}, "2020": {"서울특별시": 6, "광주광역시": 456, "전라남도": 70437, "부산광역시": 372, "대구광역시": 6769, "인천광역시": 840, "대전광역시": 215, "울산광역시": 1239, "세종특별자치시": 368, "경기도": 11087, "강원도": 2476, "충청북도": 7111, "충청남도": 37532, "전라북도": 12704, "경상북도": 83020, "경상남도": 97511, "제주특별자치도": 31291}, "2021": {"서울특별시": 40, "광주광역시": 442, "전라남도": 47749, "부산광역시": 451, "대구광역시": 6053, "인천광역시": 643, "대전광역시": 353, "울산광역시": 549, "세종특별자치시": 393, "경기도": 8172, "강원도": 2891, "충청북도": 6719, "충청남도": 59397, "전라북도": 8755, "경상북도": 65901, "경상남도": 80609, "제주특별자치도": 19415}, "2022": {"서울특별시": 20, "광주광역시": 351, "전라남도": 42828, "부산광역시": 326, "대구광역시": 5330, "인천광역시": 493, "대전광역시": 344, "울산광역시": 718, "세종특별자치시": 334, "경기도": 6458, "강원도": 2594, "충청북도": 5309, "충청남도": 41660, "전라북도": 8895, "경상북도": 62262, "경상남도": 78547, "제주특별자치도": 16289}, "2023": {"서울특별시": 20, "광주광역시": 402, "전라남도": 43850, "부산광역시": 377, "대구광역시": 8048, "인천광역시": 523, "대전광역시": 350, "울산광역시": 707, "세종특별자치시": 665, "경기도": 6604, "강원도": 2674, "충청북도": 6710, "충청남도": 48986, "전라북도": 7299, "경상북도": 76362, "경상남도": 97122, "제주특별자치도": 17521}, "2024": {"서울특별시": 18, "광주광역시": 419, "전라남도": 29430, "부산광역시": 363, "대구광역시": 13459, "인천광역시": 656, "대전광역시": 356, "울산광역시": 1116, "세종특별자치시": 816, "경기도": 8080, "강원도": 2418, "충청북도": 8071, "충청남도": 44154, "전라북도": 6628, "경상북도": 64278, "경상남도": 94537, "제주특별자치도": 10137}, "2025": {"서울특별시": 22, "광주광역시": 306, "전라남도": 34292, "부산광역시": 437, "대구광역시": 15875, "인천광역시": 622, "대전광역시": 388, "울산광역시": 730, "세종특별자치시": 265, "경기도": 8817, "강원도": 2614, "충청북도": 7992, "충청남도": 48926, "전라북도": 8582, "경상북도": 72004, "경상남도": 98087, "제주특별자치도": 10049}, "2026": {"서울특별시": 33, "광주광역시": 265, "전라남도": 36579, "부산광역시": 384, "대구광역시": 13815, "인천광역시": 360, "대전광역시": 338, "울산광역시": 500, "세종특별자치시": 395, "경기도": 6258, "강원도": 2045, "충청북도": 4981, "충청남도": 44991, "전라북도": 8046, "경상북도": 71476, "경상남도": 112873, "제주특별자치도": 10346}}}};
+
+    const SHORT_NAME = {
+      '서울특별시': '서울', '부산광역시': '부산', '대구광역시': '대구', '인천광역시': '인천',
+      '광주광역시': '광주', '대전광역시': '대전', '울산광역시': '울산', '세종특별자치시': '세종',
+      '경기도': '경기', '강원도': '강원', '충청북도': '충북', '충청남도': '충남',
+      '전라북도': '전북', '전라남도': '전남', '경상북도': '경북', '경상남도': '경남',
+      '제주특별자치도': '제주'
+    };
+
+    const FOCUS_PROVS = [
+      { name: '전라남도', col: '#D48A29' },
+      { name: '경상남도', col: '#9E2A2B' },
+      { name: '경상북도', col: '#C85A32' },
+      { name: '충청남도', col: '#3A6B6B' }
+    ];
+
+    const state = {
+      kind: 'area',
+      unit: 'val',
+      year: 2000,
+      playing: false,
+      timer: null,
+      geoData: null,
+      map: null
+    };
+
+    const PALETTE = ['#F4F4F1', '#F5ECCD', '#EDD38C', '#E5AD55', '#D67C32', '#B94A26', '#8E281D', '#621712', '#3D0C09'];
+
+    const areaScale = d3.scaleLinear()
+      .domain([0, 300, 1000, 2500, 4500, 7500, 12000, 16500, 21000])
+      .range(PALETTE).clamp(true);
+
+    const prodScale = d3.scaleLinear()
+      .domain([0, 3000, 12000, 30000, 55000, 90000, 135000, 180000, 230000])
+      .range(PALETTE).clamp(true);
+
+    const pctScale = d3.scaleLinear()
+      .domain([0, 2, 6, 12, 18, 26, 35, 42, 49])
+      .range(PALETTE).clamp(true);
+
+    function normalizeName(raw) {
+      if (!raw) return '';
+      const s = String(raw).trim();
+      if (s.includes('강원')) return '강원도';
+      if (s.includes('전북') || s.includes('전라북')) return '전라북도';
+      if (s.includes('전남') || s.includes('전라남')) return '전라남도';
+      if (s.includes('경북') || s.includes('경상북')) return '경상북도';
+      if (s.includes('경남') || s.includes('경상남')) return '경상남도';
+      if (s.includes('충북') || s.includes('충청북')) return '충청북도';
+      if (s.includes('충남') || s.includes('충청남')) return '충청남도';
+      if (s.includes('제주')) return '제주특별자치도';
+      if (s.includes('세종')) return '세종특별자치시';
+      if (s.includes('서울')) return '서울특별시';
+      if (s.includes('부산')) return '부산광역시';
+      if (s.includes('대구')) return '대구광역시';
+      if (s.includes('인천')) return '인천광역시';
+      if (s.includes('광주')) return '광주광역시';
+      if (s.includes('대전')) return '대전광역시';
+      if (s.includes('울산')) return '울산광역시';
+      if (s.includes('경기')) return '경기도';
+      return s;
+    }
+
+    function getFillColor(val, total) {
+      if (state.unit === 'pct') {
+        return pctScale(total > 0 ? (val / total * 100) : 0);
+      }
+      return state.kind === 'area' ? areaScale(val) : prodScale(val);
+    }
+
+    function isDarkColor(val, total) {
+      if (state.unit === 'pct') {
+        return (total > 0 ? (val / total * 100) : 0) >= 22;
+      }
+      return state.kind === 'area' ? val >= 5000 : val >= 60000;
+    }
+
+    function updateLegend() {
+      const el = document.getElementById('ed-legend');
+      let title, steps;
+      if (state.unit === 'pct') {
+        title = state.kind === 'area' ? '면적 비중' : '생산 비중';
+        steps = [
+          { col: '#3D0C09', txt: '45%+' },
+          { col: '#8E281D', txt: '35~44%' },
+          { col: '#B94A26', txt: '25~34%' },
+          { col: '#D67C32', txt: '18~24%' },
+          { col: '#E5AD55', txt: '10~17%' },
+          { col: '#EDD38C', txt: '5~9%' },
+          { col: '#F5ECCD', txt: '2~4%' },
+          { col: '#F4F4F1', txt: '2% 미만' }
+        ];
+      } else if (state.kind === 'area') {
+        title = '면적 (ha)';
+        steps = [
+          { col: '#3D0C09', txt: '20,000+' },
+          { col: '#621712', txt: '15,000~' },
+          { col: '#8E281D', txt: '10,000~' },
+          { col: '#B94A26', txt: '7,000~' },
+          { col: '#D67C32', txt: '4,500~' },
+          { col: '#E5AD55', txt: '2,500~' },
+          { col: '#EDD38C', txt: '1,000~' },
+          { col: '#F5ECCD', txt: '300~' },
+          { col: '#F4F4F1', txt: '300 미만' }
+        ];
+      } else {
+        title = '생산량 (톤)';
+        steps = [
+          { col: '#3D0C09', txt: '20만+' },
+          { col: '#621712', txt: '15만~' },
+          { col: '#8E281D', txt: '11만~' },
+          { col: '#B94A26', txt: '8만~' },
+          { col: '#D67C32', txt: '5만~' },
+          { col: '#E5AD55', txt: '2.5만~' },
+          { col: '#EDD38C', txt: '1만~' },
+          { col: '#F5ECCD', txt: '3천~' },
+          { col: '#F4F4F1', txt: '3천 미만' }
+        ];
+      }
+      el.innerHTML = `<div class="ed-legend-title">${title}</div>` +
+        steps.map(s => `<div class="ed-legend-row"><span class="ed-swatch" style="background:${s.col}"></span>${s.txt}</div>`).join('');
+    }
+
+    const tooltip = document.getElementById('ed-tooltip');
+
+    function showTooltip(event, provName, year) {
+      const yStr = String(year);
+      const aVal = (KOSIS.area.byYear[yStr] && KOSIS.area.byYear[yStr][provName]) || 0;
+      const aTot = KOSIS.area.totals[yStr] || 1;
+      const aPct = (aVal / aTot * 100).toFixed(1);
+
+      const pVal = (KOSIS.prod.byYear[yStr] && KOSIS.prod.byYear[yStr][provName]) || 0;
+      const pTot = KOSIS.prod.totals[yStr] || 1;
+      const pPct = (pVal / pTot * 100).toFixed(1);
+
+      const baseSet = KOSIS[state.kind].byYear['2000'] || {};
+      const curVal = state.kind === 'area' ? aVal : pVal;
+      const baseVal = baseSet[provName] || 0;
+      let diffHtml = '';
+      if (year !== 2000 && baseVal > 0) {
+        const d = ((curVal - baseVal) / baseVal * 100).toFixed(1);
+        const sign = Number(d) > 0 ? '+' : '';
+        const lbl = state.kind === 'area' ? '면적' : '생산량';
+        const col = Number(d) >= 0 ? '#B42318' : '#1D4ED8';
+        diffHtml = `<br><span style="color:${col};font-weight:600;">2000년 대비 ${lbl} ${sign}${d}%</span>`;
+      }
+
+      tooltip.innerHTML =
+        `<strong>${provName} · ${year}년</strong>` +
+        `<br>재배면적 ${aVal.toLocaleString()}ha (${aPct}%)` +
+        `<br>생산량 ${pVal.toLocaleString()}톤 (${pPct}%)` +
+        diffHtml;
+      tooltip.style.opacity = '1';
+      tooltip.style.left = (event.clientX + 14) + 'px';
+      tooltip.style.top = (event.clientY - 12) + 'px';
+    }
+
+    function hideTooltip() {
+      tooltip.style.opacity = '0';
+    }
+
+    function formatShortProd(v) {
+      if (v >= 10000) return (v / 10000).toFixed(1) + '만';
+      return v.toLocaleString();
+    }
+
+    function buildSvg() {
+      const holder = document.getElementById('svg-main');
+      holder.innerHTML = '';
+      const width = Math.max(holder.clientWidth || 500, 320);
+      const height = holder.clientHeight || 510;
+
+      const svg = d3.select(holder)
+        .append('svg')
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .attr('width', '100%')
+        .attr('height', '100%');
+
+      // Fit to mainland + Jeju bounds so distant outer islands don't shrink the peninsula
+      const focusBounds = {
+        type: 'MultiPoint',
+        coordinates: [[125.85, 33.12], [130.15, 38.62]]
+      };
+      const projection = d3.geoMercator().fitExtent([[68, 6], [width - 8, height - 6]], focusBounds);
+      const pathGen = d3.geoPath().projection(projection);
+
+      svg.append('g')
+        .attr('class', 'ed-paths')
+        .selectAll('path')
+        .data(state.geoData.features)
+        .join('path')
+        .attr('class', 'ed-prov')
+        .attr('d', pathGen)
+        .on('mousemove', function(event, d) {
+          const pName = normalizeName(d.properties.name || d.properties.CTP_KOR_NM);
+          showTooltip(event, pName, state.year);
+        })
+        .on('mouseleave', hideTooltip);
+
+      svg.append('g').attr('class', 'ed-labels');
+      state.map = { svg, pathGen };
+    }
+
+    function paintMap() {
+      if (!state.map) return;
+      const yStr = String(state.year);
+      const ds = KOSIS[state.kind];
+      const yData = ds.byYear[yStr] || {};
+      const tot = ds.totals[yStr] || 1;
+
+      state.map.svg.selectAll('path.ed-prov')
+        .attr('fill', d => {
+          const pName = normalizeName(d.properties.name || d.properties.CTP_KOR_NM);
+          return getFillColor(yData[pName] || 0, tot);
+        });
+
+      const allLabels = [
+        { name: '경기도',        dx: 4,   dy: 12,  tier: 1 },
+        { name: '강원도',        dx: 2,   dy: 2,   tier: 1 },
+        { name: '충청북도',      dx: 2,   dy: -2,  tier: 1 },
+        { name: '충청남도',      dx: -8,  dy: 4,   tier: 1 },
+        { name: '전라북도',      dx: 0,   dy: 2,   tier: 1 },
+        { name: '전라남도',      dx: -6,  dy: 8,   tier: 1 },
+        { name: '경상북도',      dx: 5,   dy: -5,  tier: 1 },
+        { name: '경상남도',      dx: -5,  dy: 5,   tier: 1 },
+        { name: '제주특별자치도', dx: 0,   dy: 3,   tier: 1 },
+        { name: '대구광역시',    dx: 0,   dy: 2,   tier: 2 },
+        { name: '부산광역시',    dx: 12,  dy: 7,   tier: 2 },
+        { name: '울산광역시',    dx: 12,  dy: -2,  tier: 2 },
+        { name: '광주광역시',    dx: -2,  dy: -3,  tier: 2 },
+        { name: '대전광역시',    dx: 0,   dy: 2,   tier: 2 },
+        { name: '서울특별시',    dx: -2,  dy: -4,  tier: 2 },
+        { name: '인천광역시',    dx: -18, dy: -2,  tier: 2 }
+      ];
+
+      const layer = state.map.svg.select('g.ed-labels');
+      layer.selectAll('*').remove();
+
+      allLabels.forEach(cfg => {
+        const feat = state.geoData.features.find(
+          f => normalizeName(f.properties.name || f.properties.CTP_KOR_NM) === cfg.name
+        );
+        if (!feat) return;
+        const val = yData[cfg.name] || 0;
+        const pct = (val / tot * 100).toFixed(1);
+        const [cx, cy] = state.map.pathGen.centroid(feat);
+        const dark = isDarkColor(val, tot);
+        const col = dark ? '#FFFFFF' : '#1A1A1A';
+        const halo = dark ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.88)';
+
+        const isTier2 = cfg.tier === 2;
+        const nameSize = isTier2 ? '11px' : '13.5px';
+        const valSize  = isTier2 ? '9.5px' : '11.5px';
+        const displayVal = state.unit === 'pct'
+          ? `${pct}%`
+          : (state.kind === 'area' ? val.toLocaleString() : formatShortProd(val));
+
+        const t = layer.append('text')
+          .attr('class', 'ed-label')
+          .attr('x', cx + cfg.dx)
+          .attr('y', cy + cfg.dy)
+          .attr('fill', col)
+          .attr('paint-order', 'stroke')
+          .attr('stroke', halo)
+          .attr('stroke-width', '2.8px')
+          .attr('stroke-linejoin', 'round')
+          .attr('font-size', nameSize)
+          .attr('font-weight', '700');
+
+        t.append('tspan')
+          .attr('x', cx + cfg.dx)
+          .attr('dy', '-0.2em')
+          .text(SHORT_NAME[cfg.name]);
+
+        t.append('tspan')
+          .attr('x', cx + cfg.dx)
+          .attr('dy', '1.15em')
+          .attr('font-size', valSize)
+          .attr('font-weight', '500')
+          .text(displayVal);
+      });
+    }
+
+    function updateRightPanel() {
+      const yStr = String(state.year);
+      const aData = KOSIS.area.byYear[yStr] || {};
+      const aTot = KOSIS.area.totals[yStr] || 1;
+      const pData = KOSIS.prod.byYear[yStr] || {};
+      const pTot = KOSIS.prod.totals[yStr] || 1;
+
+      const activeDs = KOSIS[state.kind];
+      const activeData = activeDs.byYear[yStr] || {};
+      const activeTot = activeDs.totals[yStr] || 1;
+      const base2000 = activeDs.byYear['2000'] || {};
+
+      const segs = FOCUS_PROVS.map(f => ({
+        ...f,
+        pct: ((activeData[f.name] || 0) / activeTot * 100)
+      }));
+      const otherPct = Math.max(0, 100 - segs.reduce((acc, s) => acc + s.pct, 0));
+      segs.push({ name: '기타', col: '#E2E2DF', pct: otherPct });
+
+      const shareLbl = state.kind === 'area' ? '재배면적 점유율' : '생산량 점유율';
+      document.getElementById('ed-share-title').innerHTML = `<strong>주요 4개 도 ${shareLbl}</strong> · ${state.year}년`;
+      document.getElementById('ed-bar').innerHTML = segs.map(s =>
+        `<div class="ed-bar-seg" style="width:${s.pct.toFixed(2)}%;background:${s.col};" title="${SHORT_NAME[s.name] || '기타'} ${s.pct.toFixed(1)}%"></div>`
+      ).join('');
+
+      const tbody = document.getElementById('ed-tbody');
+      tbody.innerHTML = FOCUS_PROVS.map(f => {
+        const av = aData[f.name] || 0;
+        const ap = (av / aTot * 100).toFixed(1);
+        const pv = pData[f.name] || 0;
+        const pp = (pv / pTot * 100).toFixed(1);
+        const activePct = state.kind === 'area' ? ap : pp;
+
+        const cur = state.kind === 'area' ? av : pv;
+        const b0 = base2000[f.name] || 0;
+        let diffCell = '—';
+        if (state.year !== 2000 && b0 > 0) {
+          const d = ((cur - b0) / b0 * 100).toFixed(1);
+          const sign = Number(d) > 0 ? '+' : '';
+          const cls = Number(d) >= 0 ? 'ed-up' : 'ed-down';
+          diffCell = `<span class="${cls}">${sign}${d}%</span>`;
+        }
+
+        return `
+          <tr>
+            <td><span class="ed-dot" style="background:${f.col}"></span><strong>${SHORT_NAME[f.name]}</strong></td>
+            <td>${av.toLocaleString()}</td>
+            <td><strong>${activePct}%</strong></td>
+            <td>${pv.toLocaleString()}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCurrent() {
+      const yStr = String(state.year);
+      const aTot = KOSIS.area.totals[yStr] || 0;
+      const pTot = KOSIS.prod.totals[yStr] || 0;
+
+      updateLegend();
+      document.getElementById('year-label').textContent = state.year;
+      document.getElementById('year-slider').value = state.year;
+      document.getElementById('tag-main').innerHTML =
+        `<strong>${state.year}년</strong> 전국 ${aTot.toLocaleString()}ha · ${pTot.toLocaleString()}톤`;
+      document.getElementById('unit-note').textContent =
+        state.unit === 'pct' ? '%' : (state.kind === 'area' ? 'ha' : '톤');
+
+      if (!state.map) buildSvg();
+      paintMap();
+      updateRightPanel();
+    }
+
+    function stopPlay() {
+      state.playing = false;
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      const btn = document.getElementById('btn-play');
+      btn.textContent = '▶';
+      btn.classList.remove('playing');
+    }
+
+    function togglePlay() {
+      if (state.playing) {
+        stopPlay();
+        return;
+      }
+      if (state.year >= 2026) state.year = 2000;
+      state.playing = true;
+      const btn = document.getElementById('btn-play');
+      btn.textContent = '❚❚';
+      btn.classList.add('playing');
+      renderCurrent();
+
+      state.timer = setInterval(() => {
+        if (state.year >= 2026) {
+          stopPlay();
+          return;
+        }
+        state.year += 1;
+        renderCurrent();
+      }, 500);
+    }
+
+    async function init() {
+      const urls = [
+        'https://cdn.jsdelivr.net/gh/southkorea/southkorea-maps@master/kostat/2018/json/skorea-provinces-2018-geo.json',
+        'https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-provinces-2018-geo.json'
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            state.geoData = await res.json();
+            break;
+          }
+        } catch (e) {}
+      }
+
+      if (!state.geoData) {
+        document.getElementById('svg-main').textContent = '지도 데이터를 불러오지 못했습니다.';
+        return;
+      }
+
+      renderCurrent();
+
+      document.getElementById('btn-play').addEventListener('click', togglePlay);
+      document.getElementById('year-slider').addEventListener('input', (e) => {
+        stopPlay();
+        state.year = Number(e.target.value);
+        renderCurrent();
+      });
+
+      document.getElementById('kind-area').addEventListener('click', () => {
+        state.kind = 'area';
+        document.getElementById('kind-area').classList.add('active');
+        document.getElementById('kind-prod').classList.remove('active');
+        renderCurrent();
+      });
+
+      document.getElementById('kind-prod').addEventListener('click', () => {
+        state.kind = 'prod';
+        document.getElementById('kind-prod').classList.add('active');
+        document.getElementById('kind-area').classList.remove('active');
+        renderCurrent();
+      });
+
+      document.getElementById('unit-val').addEventListener('click', () => {
+        state.unit = 'val';
+        document.getElementById('unit-val').classList.add('active');
+        document.getElementById('unit-pct').classList.remove('active');
+        renderCurrent();
+      });
+
+      document.getElementById('unit-pct').addEventListener('click', () => {
+        state.unit = 'pct';
+        document.getElementById('unit-pct').classList.add('active');
+        document.getElementById('unit-val').classList.remove('active');
+        renderCurrent();
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
